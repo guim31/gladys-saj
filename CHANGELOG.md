@@ -10,6 +10,8 @@ the notes of the version's GitHub Release.
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-11
+
 ### Added
 
 - SAJ solar inverters read on the local network, through their Ethernet module
@@ -26,3 +28,6 @@ the notes of the version's GitHub Release.
   optional block hideable.
 - "Test the connection" action, texts and documentation in English, French,
   German and Spanish.
+
+[Unreleased]: https://github.com/guim31/gladys-saj/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/guim31/gladys-saj/releases/tag/v1.0.0
