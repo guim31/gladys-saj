@@ -8,7 +8,7 @@ cloud (eSolar), and brings into Gladys:
 
 - the solar power, in watts;
 - today's production and the total production, in kWh;
-- today's peak power (Ethernet module);
+- today's peak power, in the widget (Ethernet module);
 - the voltage and current of each PV input;
 - the grid voltage and the inverter temperature;
 - the inverter state (producing, waiting, fault...).
@@ -55,7 +55,6 @@ number. Its features, all read-only:
 | Solar production       | W    | AC power delivered by the inverter          |
 | Production today       | kWh  | starts again at 0 at midnight               |
 | Total production       | kWh  | lifetime counter                            |
-| Today's peak power     | W    | Ethernet module only                        |
 | PV1, PV2 (PV3) voltage | V    | one per PV input the inverter reports       |
 | PV1, PV2 (PV3) current | A    | per input (sum of its strings)              |
 | Grid voltage           | V    | phase 1 on a three-phase inverter           |
@@ -77,7 +76,7 @@ is normal, and the integration then shows:
 - the connection status of the integration still green.
 
 The status turns red only if the inverter has not answered for **24 hours**, or if it has
-never answered since the configuration was saved (at night, set it up again in the
+never answered at the address configured (at night, a new address is only checked in the
 morning). The device is kept in the integration's storage: after a restart of Gladys at
 night, it is there at once.
 

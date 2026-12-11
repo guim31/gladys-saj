@@ -15,8 +15,7 @@ the notes of the version's GitHub Release.
 - SAJ solar inverters read on the local network, through their Ethernet module
   (`real_time_data.xml`) or their Wi-Fi module (`status/status.php`, basic
   authentication), without the SAJ cloud.
-- One device per inverter: solar power, today's and total production, today's
-  peak power, voltage and current of each PV input, grid voltage, inverter
+- One device per inverter: solar power, today's and total production, voltage and current of each PV input, grid voltage, inverter
   temperature and state.
 - The night handled as normal: 0 W and "Off" while the inverter sleeps, today's
   production back to 0 at midnight, the connection status red only after 24

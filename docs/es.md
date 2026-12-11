@@ -8,7 +8,7 @@ módulo de comunicación SAJ Ethernet o Wi-Fi) **en su red local**, sin la nube 
 
 - la potencia solar, en vatios;
 - la producción de hoy y la producción total, en kWh;
-- la potencia máxima de hoy (módulo Ethernet);
+- la potencia máxima de hoy, en el widget (módulo Ethernet);
 - la tensión y la corriente de cada entrada FV;
 - la tensión de la red y la temperatura del inversor;
 - el estado del inversor (produciendo, en espera, avería…).
@@ -56,7 +56,6 @@ identificado por su número de serie. Sus funciones, todas de solo lectura:
 | Producción solar         | W      | potencia CA entregada por el inversor     |
 | Producción de hoy        | kWh    | vuelve a 0 a medianoche                   |
 | Producción total         | kWh    | contador desde la puesta en marcha        |
-| Potencia máxima de hoy   | W      | solo módulo Ethernet                      |
 | Tensión FV1, FV2 (FV3)   | V      | una por entrada FV que indica el inversor |
 | Corriente FV1, FV2 (FV3) | A      | por entrada (suma de sus cadenas)         |
 | Tensión de la red        | V      | fase 1 en un inversor trifásico           |
@@ -78,8 +77,8 @@ normal, y la integración muestra entonces:
 - el estado de conexión de la integración todavía en verde.
 
 El estado solo pasa a rojo si el inversor no ha respondido desde hace **24 horas**, o si
-nunca ha respondido desde que se guardó la configuración (de noche, vuelva a guardarla por la
-mañana). El dispositivo se conserva en el almacenamiento de la integración: tras un reinicio
+nunca ha respondido en la dirección configurada (de noche, una nueva dirección solo se
+comprueba por la mañana). El dispositivo se conserva en el almacenamiento de la integración: tras un reinicio
 de Gladys por la noche, está ahí de inmediato.
 
 ## Seguimiento de energía

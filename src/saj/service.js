@@ -85,9 +85,11 @@ export function createSajService({ client, host, store, now }) {
   let lastSeenAt = null;
   let savedAt = -Infinity;
 
+  // Kept with the last reading, for the widget and the scene action after a
+  // restart at night, and with the address, so another address starts afresh.
   async function save() {
     savedAt = now();
-    await store.write(INVENTORY_FILE, { inventory, lastSeenAt }).catch(() => {});
+    await store.write(INVENTORY_FILE, { host, inventory, lastSeenAt, snapshot }).catch(() => {});
   }
 
   async function readData() {
@@ -129,15 +131,27 @@ export function createSajService({ client, host, store, now }) {
       return lastSeenAt;
     },
 
-    /** The inventory of a previous run, for this connection type. */
+    /** The inventory of a previous run, for this address and connection type. */
     async load() {
       const saved = await store.read(INVENTORY_FILE);
-      if (saved?.inventory?.serial && saved.inventory.connection === client.connection) {
+      if (
+        saved?.inventory?.serial &&
+        saved.host === host &&
+        saved.inventory.connection === client.connection
+      ) {
         inventory = saved.inventory;
         lastSeenAt = Number.isFinite(saved.lastSeenAt) ? saved.lastSeenAt : null;
+        snapshot = saved.snapshot && typeof saved.snapshot === 'object' ? saved.snapshot : null;
         return true;
       }
       return false;
+    },
+
+    /** The inverter stopped answering: keep its last reading for the night. */
+    async wentOffline() {
+      if (inventory && snapshot) {
+        await save();
+      }
     },
 
     /**

@@ -56,12 +56,6 @@ export const FEATURE_NAMES = {
     de: 'Gesamtproduktion',
     es: 'Producción total',
   },
-  maxPower: {
-    en: "Today's peak power",
-    fr: 'Puissance maximale du jour',
-    de: 'Spitzenleistung heute',
-    es: 'Potencia máxima de hoy',
-  },
   temperature: {
     en: 'Inverter temperature',
     fr: "Température de l'onduleur",

@@ -53,9 +53,10 @@ export function xmlValues(xml) {
 export function ethernetState(word) {
   const text = String(word ?? '').toLowerCase();
   if (text === '') return null;
-  if (text.includes('normal')) return 'normal';
+  // Fault words first: "Abnormal" contains "normal".
+  if (/fault|error|abnormal/.test(text)) return 'error';
+  if (/\bnormal\b/.test(text)) return 'normal';
   if (text.includes('wait')) return 'waiting';
-  if (/fault|error/.test(text)) return 'error';
   if (/upgrad|update/.test(text)) return 'upgrading';
   if (/not connect|disconnect|offline/.test(text)) return 'not_connected';
   return null;

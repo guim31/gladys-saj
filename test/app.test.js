@@ -127,7 +127,6 @@ test('night past midnight: the day production starts again at 0', async () => {
     w.clock.advance(3 * HOUR); // 01:00 the next day
     await w.app.cycle();
     assert.equal(w.state('energy_today'), 0);
-    assert.equal(w.state('max_power_today'), 0);
     // Never a lifetime counter at 0.
     assert.equal(w.state('energy_total'), 2340.2);
   } finally {
@@ -419,6 +418,80 @@ test('onDeviceCreated publishes every state again, even unchanged', async () => 
     const before = w.gladys.fake.states.length;
     await w.gladys.fake.deviceCreated(w.device);
     assert.equal(w.gladys.fake.states.length - before, w.device.features.length);
+  } finally {
+    await w.app.stop();
+  }
+});
+
+test('restarted at night: the widget and the scene action show the last reading, off', async () => {
+  const store = createMemoryStore();
+  const day = await createWorld({ store });
+  day.saj.night = true;
+  day.clock.advance(MINUTE);
+  await day.app.cycle();
+  await day.app.stop();
+  const night = await createWorld({ store, night: true });
+  try {
+    const widget = await night.gladys.fake.widgetGet('solar_production', {});
+    validateWidgetContent(widget.data.content);
+    assert.notEqual(widget.data.content.components[0].type, 'text');
+    const read = await night.gladys.fake.sceneAction('read_production', {});
+    assert.equal(read.success, true);
+    assert.equal(read.data.outputs.online, false);
+    assert.equal(read.data.outputs.energy_today, 14.7);
+  } finally {
+    await night.app.stop();
+  }
+});
+
+test('another address saved at night: the old inverter is not reused, the status is red', async () => {
+  const store = createMemoryStore();
+  const day = await createWorld({ store });
+  await day.app.stop();
+  const night = await createWorld({ store, night: true, config: { host: '192.0.2.99' } });
+  try {
+    assert.equal(night.gladys.fake.discoveredDevices.length, 0);
+    assert.equal(night.gladys.fake.connectionStatus.connected, false);
+  } finally {
+    await night.app.stop();
+  }
+});
+
+test('a refused login is not the night: no "Off" state, no false 0', async () => {
+  const w = await createWorld({ system: 'wifi_short' });
+  try {
+    w.saj.expectedAuth = 'Basic other';
+    w.clock.advance(MINUTE);
+    await w.app.cycle();
+    assert.equal(w.state('power'), 467);
+    assert.equal(w.state('state'), 'En production');
+    assert.equal(w.gladys.fake.connectionStatus.message.fr, MESSAGES.authFailed.fr);
+  } finally {
+    await w.app.stop();
+  }
+});
+
+test('a device refused by Gladys is published again at the next cycle', async () => {
+  const w = await createWorld({ create: false });
+  try {
+    let calls = 0;
+    // Simulate a refusal: the next publication fails once.
+    const original = w.gladys.publishDiscoveredDevices.bind(w.gladys);
+    let fail = true;
+    w.gladys.publishDiscoveredDevices = async (devices) => {
+      calls += 1;
+      if (fail) {
+        fail = false;
+        throw new Error('Request failed with status code 500');
+      }
+      return original(devices);
+    };
+    await w.gladys.fake.scanRequest();
+    assert.equal(w.gladys.fake.connectionStatus.connected, false);
+    w.clock.advance(IDLE_READ_MS);
+    await w.app.cycle();
+    assert.equal(calls, 2);
+    assert.deepEqual(w.gladys.fake.connectionStatus, { connected: true });
   } finally {
     await w.app.stop();
   }

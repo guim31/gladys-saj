@@ -107,6 +107,7 @@ test('Ethernet state words', () => {
   assert.equal(ethernetState('Error'), 'error');
   assert.equal(ethernetState('Upgrading'), 'upgrading');
   assert.equal(ethernetState('Not connected'), 'not_connected');
+  assert.equal(ethernetState('Abnormal'), 'error');
   assert.equal(ethernetState('Check'), null);
   assert.equal(ethernetState(''), null);
 });

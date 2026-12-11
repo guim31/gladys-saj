@@ -8,7 +8,7 @@ Netzwerk**, ohne die SAJ-Cloud (eSolar), und bringt in Gladys:
 
 - die Solarleistung in Watt;
 - die Produktion von heute und die Gesamtproduktion in kWh;
-- die Spitzenleistung von heute (Ethernet-Modul);
+- die Spitzenleistung von heute, im Widget (Ethernet-Modul);
 - Spannung und Strom jedes PV-Eingangs;
 - die Netzspannung und die Temperatur des Wechselrichters;
 - den Status des Wechselrichters (speist ein, wartet, Störung…).
@@ -56,7 +56,6 @@ seine Seriennummer identifiziert. Seine Funktionen, alle schreibgeschützt:
 | Solarproduktion           | W       | AC-Leistung des Wechselrichters     |
 | Produktion heute          | kWh     | beginnt um Mitternacht wieder bei 0 |
 | Gesamtproduktion          | kWh     | Zähler seit Inbetriebnahme          |
-| Spitzenleistung heute     | W       | nur Ethernet-Modul                  |
 | PV1-, PV2- (PV3-)Spannung | V       | eine pro gemeldetem PV-Eingang      |
 | PV1-, PV2- (PV3-)Strom    | A       | pro Eingang (Summe seiner Strings)  |
 | Netzspannung              | V       | Phase 1 bei einem Dreiphasen-Gerät  |
@@ -79,8 +78,8 @@ antwortet nicht mehr**. Das ist normal, und die Integration zeigt dann:
 - den Verbindungsstatus der Integration weiter grün.
 
 Der Status wird nur rot, wenn der Wechselrichter seit **24 Stunden** nicht geantwortet hat
-oder seit dem Speichern der Konfiguration nie geantwortet hat (nachts: speichere sie am
-Morgen erneut). Das Gerät bleibt im Speicher der Integration: Nach einem Neustart von Gladys
+oder unter der konfigurierten Adresse nie geantwortet hat (nachts wird eine neue Adresse
+erst am Morgen geprüft). Das Gerät bleibt im Speicher der Integration: Nach einem Neustart von Gladys
 in der Nacht ist es sofort da.
 
 ## Energieverfolgung

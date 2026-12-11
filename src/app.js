@@ -16,7 +16,7 @@
 // 4. At night the inverter is off and stops answering: this is normal. The
 //    device then shows a power of 0 and the state "Off", and the connection
 //    status stays green, unless the inverter has not answered for 24 hours,
-//    or has never answered since the configuration was saved.
+//    or has never answered at the address configured.
 //
 // Logs: info for the life cycle only (start, inverter found, off and back,
 // one line per user action); a normal cycle writes debug lines only. The
@@ -176,6 +176,7 @@ export function createApp({
       issues.fail('publish', `Gladys refused the device (${err.message})`);
       publishError = err.message;
     }
+    await refreshStatus();
   }
 
   async function publishStates() {
@@ -184,6 +185,10 @@ export function createApp({
       return;
     }
     if (online && !service.snapshot) {
+      return;
+    }
+    // A refused login or a wrong page is not the night: no "Off", no false 0.
+    if (!online && failure && failure.kind !== 'network') {
       return;
     }
     const states = inverterStates(gladys, inventory(), {
@@ -257,6 +262,9 @@ export function createApp({
         offlineSince = now();
       }
       online = false;
+      if (wasOnline) {
+        await current.wentOffline();
+      }
       if (kind === 'network') {
         // Expected every evening: one line, the morning brings the other.
         issues.fail('inverter', `The SAJ inverter does not answer (${err.message})`);
@@ -281,7 +289,8 @@ export function createApp({
       }
       issues.ok('inverter', 'The SAJ inverter answers again');
     }
-    if (changed) {
+    // A refused publication is tried again at each cycle.
+    if (changed || publishError) {
       await publishDevice();
     }
     await publishTransport();
@@ -490,6 +499,8 @@ export function createApp({
       gladys.onPoll((device) => handlers.poll(device));
       gladys.onDeviceCreated((device) => handlers.deviceChanged(device));
       gladys.onDeviceUpdated((device) => handlers.deviceChanged(device));
+      // The widget is bound to the device's features: drop them at once.
+      gladys.onDeviceDeleted(() => nudgeWidget(true));
       gladys.onAction(ACTIONS.testConnection, () => handlers.testConnection());
       gladys.onWidgetGet(WIDGET_KEY, (request) => handlers.widgetGet(request));
       for (const [key, handler] of Object.entries(sceneActions)) {

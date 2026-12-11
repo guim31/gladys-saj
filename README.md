@@ -10,7 +10,7 @@ by owners of SAJ inverters (anonymized fixtures), not against a real inverter.
 ## What it does
 
 - One device per inverter, keyed on its serial number: solar power, today's and total
-  production, today's peak power (Ethernet), voltage and current of each PV input, grid
+  production, voltage and current of each PV input, grid
   voltage, inverter temperature and state.
 - Handles the night: the inverter switches off at dusk; the device then shows 0 W and
   "Off", and the integration stays green unless the inverter is silent for 24 hours.

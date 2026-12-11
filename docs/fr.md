@@ -8,7 +8,7 @@ le cloud SAJ (eSolar), et remonte dans Gladys :
 
 - la puissance solaire, en watts ;
 - la production du jour et la production totale, en kWh ;
-- la puissance maximale du jour (module Ethernet) ;
+- la puissance maximale du jour, dans le widget (module Ethernet) ;
 - la tension et le courant de chaque entrée PV ;
 - la tension du réseau et la température de l'onduleur ;
 - l'état de l'onduleur (en production, en attente, en défaut…).
@@ -51,17 +51,16 @@ numéro de série, sa puissance et son état, ou la raison pour laquelle il ne r
 Un appareil par onduleur, nommé d'après son modèle (`SAJ Sununo Plus 5K-M`), identifié par
 son numéro de série. Ses fonctionnalités, toutes en lecture seule :
 
-| Fonctionnalité             | Unité | Remarques                                     |
-| -------------------------- | ----- | --------------------------------------------- |
-| Production solaire         | W     | puissance AC fournie par l'onduleur           |
-| Production du jour         | kWh   | repart de 0 à minuit                          |
-| Production totale          | kWh   | compteur depuis la mise en service            |
-| Puissance maximale du jour | W     | module Ethernet seulement                     |
-| Tension PV1, PV2 (PV3)     | V     | une par entrée PV remontée par l'onduleur     |
-| Courant PV1, PV2 (PV3)     | A     | par entrée (somme de ses chaînes)             |
-| Tension du réseau          | V     | phase 1 sur un onduleur triphasé              |
-| Température de l'onduleur  | °C    |                                               |
-| État de l'onduleur         | texte | En production, En attente, En défaut, Éteint… |
+| Fonctionnalité            | Unité | Remarques                                     |
+| ------------------------- | ----- | --------------------------------------------- |
+| Production solaire        | W     | puissance AC fournie par l'onduleur           |
+| Production du jour        | kWh   | repart de 0 à minuit                          |
+| Production totale         | kWh   | compteur depuis la mise en service            |
+| Tension PV1, PV2 (PV3)    | V     | une par entrée PV remontée par l'onduleur     |
+| Courant PV1, PV2 (PV3)    | A     | par entrée (somme de ses chaînes)             |
+| Tension du réseau         | V     | phase 1 sur un onduleur triphasé              |
+| Température de l'onduleur | °C    |                                               |
+| État de l'onduleur        | texte | En production, En attente, En défaut, Éteint… |
 
 Une fonctionnalité n'existe que si l'onduleur remonte sa valeur. Une entrée PV à 0 V sur un
 module Wi-Fi (entrée absente du modèle) est laissée de côté ; elle apparaît, avec une **Mise
@@ -78,7 +77,7 @@ C'est normal, et l'intégration affiche alors :
 - le statut de connexion de l'intégration toujours vert.
 
 Le statut ne passe au rouge que si l'onduleur n'a pas répondu depuis **24 heures**, ou s'il
-n'a jamais répondu depuis l'enregistrement de la configuration (de nuit, réenregistrez-la le
+n'a jamais répondu à l'adresse configurée (de nuit, une nouvelle adresse n'est vérifiée que le
 matin). L'appareil est gardé dans le stockage de l'intégration : après un redémarrage de
 Gladys la nuit, il est là tout de suite.
 

@@ -26,7 +26,6 @@ export const FEATURES = {
   power: 'power',
   energyToday: 'energy_today',
   energyTotal: 'energy_total',
-  maxPower: 'max_power_today',
   temperature: 'temperature',
   gridVoltage: 'grid_voltage',
   pvVoltage: (n) => `pv${n}_voltage`,
@@ -95,9 +94,6 @@ export function buildInverter(gladys, inventory, config) {
   if (inventory.hasEnergyTotal) {
     add(F.energyTotal, N.energyTotal, COUPLES.energyTotal, KIND.index);
   }
-  if (inventory.hasMaxPower) {
-    add(F.maxPower, N.maxPower, COUPLES.power, KIND.power);
-  }
   for (const n of inventory.pvInputs) {
     add(F.pvVoltage(n), N.pvVoltage(n), COUPLES.voltage, KIND.pvVoltage);
     if (inventory.hasCurrent) {
@@ -161,7 +157,6 @@ export function inverterStates(gladys, inventory, { reading, online, newDay, con
     }
     if (newDay) {
       number(F.energyToday, 0, 2);
-      number(F.maxPower, 0, 0);
     }
     text(F.state, pick(stateText('offline'), config.language));
   } else if (reading) {
@@ -171,7 +166,6 @@ export function inverterStates(gladys, inventory, { reading, online, newDay, con
     if (reading.energyTotal > 0) {
       number(F.energyTotal, reading.energyTotal, 2);
     }
-    number(F.maxPower, reading.maxPowerToday, 0);
     for (const n of inventory.pvInputs) {
       number(F.pvVoltage(n), reading.pv[n]?.voltage ?? null, 1);
       number(F.pvCurrent(n), reading.pv[n]?.current ?? null, 2);

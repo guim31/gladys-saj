@@ -60,8 +60,18 @@ export function httpGet({ url, headers, timeoutMs }) {
       );
       res.on('error', reject);
     });
+    // A total deadline, as pysaj's: the socket timeout alone lets a module
+    // that answers byte by byte hold a cycle.
+    const deadline = setTimeout(
+      () => req.destroy(new Error(`no answer within ${timeoutMs} ms`)),
+      timeoutMs,
+    );
     req.on('timeout', () => req.destroy(new Error(`no answer within ${timeoutMs} ms`)));
-    req.on('error', reject);
+    req.on('error', (err) => {
+      clearTimeout(deadline);
+      reject(err);
+    });
+    req.on('close', () => clearTimeout(deadline));
     req.end();
   });
 }
