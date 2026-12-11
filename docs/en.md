@@ -1,61 +1,165 @@
-# Demo Devices Template
+# SAJ Solar Inverter
 
-This is the user documentation of the integration. Gladys re-hosts this file
-and shows a permanent **Documentation** link to it in the Configuration screen
-(in the user's language, with English as the fallback) — it is when
-configuring that the user needs it most. Keep the short onboarding hints in
-the `section` blocks of the manifest `config_schema`; put the long
-step-by-step (screenshots, troubleshooting…) here.
+## Overview
 
-## What you get
+This integration reads a **SAJ solar inverter** (Sununo, Suntrio, R5 and other models with
+a SAJ Ethernet or Wi-Fi communication module) **on your local network**, without the SAJ
+cloud (eSolar), and brings into Gladys:
 
-Six demo devices show up after installation: a weather station (real data
-from Open-Meteo), a switch, a dimmable light, a smart plug with power
-metering, a motion sensor and a camera.
+- the solar power, in watts;
+- today's production and the total production, in kWh;
+- today's peak power, in the widget (Ethernet module);
+- the voltage and current of each PV input;
+- the grid voltage and the inverter temperature;
+- the inverter state (producing, waiting, fault...).
+
+It reads the same pages as the Home Assistant integration (the `pysaj` library): one small
+HTTP request to the module at each refresh.
+
+**Developed without the hardware: feedback welcome.** The integration was tested against
+pages published by owners of SAJ inverters, not against a real inverter. Tell us on the
+Gladys forum whether it works with yours.
+
+## Prerequisites
+
+- A SAJ inverter with an **Ethernet** communication module (page `real_time_data.xml`) or a
+  **Wi-Fi** module whose web page answers on the local network (page
+  `status/status.php`).
+- Its IP address, shown in your router. Give it a fixed address (DHCP reservation): the
+  integration finds the inverter by this address only.
+- For the Wi-Fi module: the login of its web page, `admin` / `admin` unless it was changed.
+- Gladys 5.1 or later.
 
 ## Configuration
 
-1. Open the **Configuration** tab of the integration.
-2. Set the **latitude** and **longitude** the demo weather station should
-   observe (they default to Paris), and pick your temperature unit.
-   The **refresh interval** sets how often the weather station and the
-   plug's power are read: every 5 minutes by default, every minute at most.
-3. Save: the devices appear in the **Discovery** tab, ready to be added.
+1. Install the integration from the store, then open its **Configuration** tab.
+2. Enter the **IP address** of the inverter, and choose the **communication module**:
+   Ethernet or Wi-Fi.
+3. Wi-Fi module only: enter the **user name** and the **password** of its web page. Left
+   empty, both are `admin`.
+4. Choose the **refresh interval** (15 seconds to 5 minutes, 30 seconds by default) and the
+   **language of the names** given to the features.
+5. Save. **Do it in daylight**: the inverter is powered by the panels and is off at night.
+   Then open the **Discovery** tab and add the inverter.
 
-The **Prefer the local connection** toggle drives the demo plug: it reports
-the channel it actually uses as a badge (local or cloud), with an orange dot
-when it runs degraded (local refused, cloud fallback).
+The **Test the connection** button reads the inverter at once and gives its model, its
+serial number, its power and its state, or the reason it does not answer.
 
-## Actions
+## The device
 
-- **Test the weather provider** — performs a live request to Open-Meteo and
-  shows the current temperature and humidity under the button.
-- **Identify a device** — pick one of your devices in the list and it will
-  signal itself (the demo light "blinks" in the logs).
+One device per inverter, named after its model (`SAJ Sununo Plus 5K-M`), keyed on its serial
+number. Its features, all read-only:
 
-## Scenes
+| Feature                | Unit | Notes                                       |
+| ---------------------- | ---- | ------------------------------------------- |
+| Solar production       | W    | AC power delivered by the inverter          |
+| Production today       | kWh  | starts again at 0 at midnight               |
+| Total production       | kWh  | lifetime counter                            |
+| PV1, PV2 (PV3) voltage | V    | one per PV input the inverter reports       |
+| PV1, PV2 (PV3) current | A    | per input (sum of its strings)              |
+| Grid voltage           | V    | phase 1 on a three-phase inverter           |
+| Inverter temperature   | °C   |                                             |
+| Inverter state         | text | Producing, Waiting, Fault, Updating, Off... |
 
-The integration adds its own cards to the scene editor (Gladys 5.1 or
-later), under the **Integrations** category:
+A feature only exists if the inverter reports its value. A PV input that reads 0 V on a
+Wi-Fi module (an input the model does not have) is left out; it appears, with an **Update**
+proposed in the Discovery tab, the first time it carries a voltage.
 
-- **Motion detected** (trigger) — starts the scene when a demo motion sensor
-  sees something move. Optionally pick the sensor and what moved (person,
-  animal); left empty, any detection matches. The following actions can
-  read what moved with `{{triggerEvent.data.target}}`.
-- **Identify a device** (action) — makes the chosen device signal itself.
-  It returns whether the device could signal itself, so the following
-  actions can depend on it.
+## The night
 
-## Dashboard
+The inverter is powered by the panels: **at dusk it switches off and stops answering**. This
+is normal, and the integration then shows:
 
-Add the **Demo status** widget to a dashboard: it shows the live
-temperature of the weather station and the power of the office plug, the
-connection the plug currently uses (orange when degraded) and the observed
-location. Its **Identify the light** button makes the demo light signal
-itself.
+- a power of 0 W and PV voltages and currents of 0;
+- the state "Off (night or no answer)";
+- today's production unchanged until midnight, then 0;
+- the connection status of the integration still green.
+
+The status turns red only if the inverter has not answered for **24 hours**, or if it has
+never answered at the address configured (at night, a new address is only checked in the
+morning). The device is kept in the integration's storage: after a restart of Gladys at
+night, it is there at once.
+
+## Energy tracking
+
+Total production is an `index` feature of the solar production category: Gladys can use it
+in the energy dashboard. Production today follows the inverter's own daily counter.
+
+## Dashboard widget
+
+The **SAJ inverter** widget shows the power, today's and total production, a chart of the
+power over the last 24 hours, and a status list: inverter state, today's peak, each PV
+input (voltage and current), grid voltage, temperature and the time of the last answer.
+
+Two settings hide the chart and the status list. The widget never sends a request to the
+inverter: it shows the last reading.
+
+## Scene triggers
+
+- **SAJ inverter fault**: the inverter enters its fault state. Fires on the change, at most
+  once every 10 minutes, never for a fault already there when the integration starts.
+  Variable: the inverter state, as text.
+- **SAJ production of the day ended**: the inverter went off for the night after producing,
+  confirmed by 15 minutes without an answer. Once a day. Variables: today's production
+  (kWh) and the peak power (W).
+
+To act on a power threshold (surplus above 2,000 W for 10 minutes...), use the device
+trigger of Gladys on the Solar production feature: it already has the threshold and the
+duration.
+
+## Scene actions
+
+**Read the SAJ production** gives the scene the latest figures: power (W), today's
+production (kWh), total production (kWh), state (text) and whether the inverter is on. It
+does not query the inverter: at night, it gives a power of 0. It fails (red in the scene
+logs) only when the inverter has never been read.
+
+## Scene examples
+
+- At the end of the day, send "Today the panels produced {{energy_today}} kWh (peak
+  {{peak_power}} W)" to your phone: trigger _SAJ production of the day ended_, then
+  _Send a message_.
+- Warn when the inverter reports a fault: trigger _SAJ inverter fault_, then _Send a
+  message_ with the state.
+- Start the dishwasher when the solar power stays above 1,500 W for 10 minutes: device
+  trigger on _Solar production_.
+
+## Requests to the inverter
+
+- Ethernet module: `GET /equipment_data.xml` (identity) when the integration starts and
+  every 6 hours, `GET /real_time_data.xml` at each refresh. No login.
+- Wi-Fi module: `GET /info.php` and `GET /status/status.php`, the same way, with HTTP basic
+  authentication.
+- Until the device is added in Gladys, the inverter is read every 10 minutes at most.
+- Plain HTTP, on your local network only: nothing goes to the internet. The password is
+  never written in the logs.
 
 ## Troubleshooting
 
-The integration logs everything it does: check the integration logs from the
-Gladys UI (or `docker logs` on the host) with `LOG_LEVEL=debug` for the full
-detail.
+- **"The inverter does not answer"**: at night, this is expected; wait for sunrise.
+  Otherwise, check the address (the inverter's web page must open in a browser from your
+  network) and that Gladys is on the same network.
+- **"Not the expected page"**: the communication module type is wrong. Try the other one.
+- **"Refused the user name or the password"**: check the login of the Wi-Fi module's web
+  page.
+- **A newer SAJ module that only talks to the app (Bluetooth, eSolar cloud)**: it has no
+  local page, so it is not supported.
+- Logs: set `LOG_LEVEL=debug` to see each reading.
+
+## Limits
+
+- **Developed without the hardware**: the field positions of the Wi-Fi page come from
+  `pysaj` and from a script published by Paessler; the grid voltage and the PV values of
+  the Wi-Fi module have not been checked against a real inverter.
+- One inverter per installation of the integration.
+- Read-only: nothing is sent to the inverter.
+- Grid frequency, phase currents and battery (hybrid H1 models) are not read.
+- An Ethernet module that gives no serial number is keyed on its address: changing the
+  address then creates a new device.
+- A cut of the inverter longer than 15 minutes during the day (module restarted) fires the
+  end-of-production trigger early.
+
+## Credits
+
+Based on [pysaj](https://github.com/fredericvl/pysaj) (MIT) and the Home Assistant `saj`
+integration (Apache 2.0). Not affiliated with SAJ (Guangzhou Sanjing Electric).

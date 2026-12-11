@@ -1,67 +1,172 @@
-# Template de démonstration
+# Onduleur solaire SAJ
 
-Ceci est la documentation utilisateur de l'intégration. Gladys ré-héberge ce
-fichier et affiche un lien **Documentation** permanent vers lui dans l'écran
-de configuration (dans la langue de l'utilisateur, avec l'anglais en repli) —
-c'est au moment de configurer que l'utilisateur en a le plus besoin. Gardez
-les courtes indications d'accueil dans les blocs `section` du `config_schema`
-du manifest ; mettez ici le pas-à-pas détaillé (captures d'écran, dépannage…).
+## Présentation
 
-## Ce que vous obtenez
+Cette intégration lit un **onduleur solaire SAJ** (Sununo, Suntrio, R5 et autres modèles
+équipés d'un module de communication SAJ Ethernet ou Wi-Fi) **sur votre réseau local**, sans
+le cloud SAJ (eSolar), et remonte dans Gladys :
 
-Six appareils de démonstration apparaissent après l'installation : une
-station météo (vraies données Open-Meteo), un interrupteur, une lampe
-variable, une prise connectée avec mesure de puissance, un détecteur de
-mouvement et une caméra.
+- la puissance solaire, en watts ;
+- la production du jour et la production totale, en kWh ;
+- la puissance maximale du jour, dans le widget (module Ethernet) ;
+- la tension et le courant de chaque entrée PV ;
+- la tension du réseau et la température de l'onduleur ;
+- l'état de l'onduleur (en production, en attente, en défaut…).
+
+Elle lit les mêmes pages que l'intégration Home Assistant (bibliothèque `pysaj`) : une petite
+requête HTTP au module à chaque rafraîchissement.
+
+**Développée sans le matériel : vos retours sont les bienvenus.** L'intégration a été testée
+sur des pages publiées par des propriétaires d'onduleurs SAJ, pas sur un vrai onduleur.
+Dites-nous sur le forum Gladys si elle fonctionne avec le vôtre.
+
+## Prérequis
+
+- Un onduleur SAJ avec un module de communication **Ethernet** (page `real_time_data.xml`)
+  ou un module **Wi-Fi** dont la page web répond sur le réseau local (page
+  `status/status.php`).
+- Son adresse IP, visible dans votre box. Donnez-lui une adresse fixe (bail DHCP réservé) :
+  l'intégration ne trouve l'onduleur que par cette adresse.
+- Pour le module Wi-Fi : l'identifiant de sa page web, `admin` / `admin` s'il n'a pas été
+  changé.
+- Gladys 5.1 ou plus récent.
 
 ## Configuration
 
-1. Ouvrez l'onglet **Configuration** de l'intégration.
-2. Renseignez la **latitude** et la **longitude** que la station météo de
-   démonstration doit observer (Paris par défaut), et choisissez votre unité
-   de température. L'**intervalle de rafraîchissement** règle la fréquence
-   de lecture de la station météo et de la puissance de la prise : toutes
-   les 5 minutes par défaut, toutes les minutes au plus.
-3. Enregistrez : les appareils apparaissent dans l'onglet **Découverte**,
-   prêts à être ajoutés.
+1. Installez l'intégration depuis le store, puis ouvrez son onglet **Configuration**.
+2. Saisissez l'**adresse IP** de l'onduleur et choisissez le **module de communication** :
+   Ethernet ou Wi-Fi.
+3. Module Wi-Fi seulement : saisissez l'**identifiant** et le **mot de passe** de sa page
+   web. Laissés vides, les deux valent `admin`.
+4. Choisissez l'**intervalle de rafraîchissement** (de 15 secondes à 5 minutes, 30 secondes
+   par défaut) et la **langue des noms** donnés aux fonctionnalités.
+5. Enregistrez. **Faites-le de jour** : l'onduleur est alimenté par les panneaux et s'éteint
+   la nuit. Ouvrez ensuite l'onglet **Découverte** et ajoutez l'onduleur.
 
-Le réglage **Préférer la connexion locale** pilote la prise de
-démonstration : elle affiche en badge le canal réellement utilisé (local ou
-cloud), avec un point orange quand elle fonctionne en mode dégradé (local
-refusé, bascule cloud).
+Le bouton **Tester la connexion** lit l'onduleur tout de suite et donne son modèle, son
+numéro de série, sa puissance et son état, ou la raison pour laquelle il ne répond pas.
 
-## Actions
+## L'appareil
 
-- **Tester le fournisseur météo** — effectue une requête en direct vers
-  Open-Meteo et affiche la température et l'humidité actuelles sous le
-  bouton.
-- **Identifier un appareil** — choisissez un de vos appareils dans la liste
-  et il se signale (la lampe de démonstration « clignote » dans les logs).
+Un appareil par onduleur, nommé d'après son modèle (`SAJ Sununo Plus 5K-M`), identifié par
+son numéro de série. Ses fonctionnalités, toutes en lecture seule :
 
-## Scènes
+| Fonctionnalité            | Unité | Remarques                                     |
+| ------------------------- | ----- | --------------------------------------------- |
+| Production solaire        | W     | puissance AC fournie par l'onduleur           |
+| Production du jour        | kWh   | repart de 0 à minuit                          |
+| Production totale         | kWh   | compteur depuis la mise en service            |
+| Tension PV1, PV2 (PV3)    | V     | une par entrée PV remontée par l'onduleur     |
+| Courant PV1, PV2 (PV3)    | A     | par entrée (somme de ses chaînes)             |
+| Tension du réseau         | V     | phase 1 sur un onduleur triphasé              |
+| Température de l'onduleur | °C    |                                               |
+| État de l'onduleur        | texte | En production, En attente, En défaut, Éteint… |
 
-L'intégration ajoute ses propres cartes à l'éditeur de scènes (Gladys 5.1
-ou plus récent), dans la catégorie **Intégrations** :
+Une fonctionnalité n'existe que si l'onduleur remonte sa valeur. Une entrée PV à 0 V sur un
+module Wi-Fi (entrée absente du modèle) est laissée de côté ; elle apparaît, avec une **Mise
+à jour** proposée dans l'onglet Découverte, la première fois qu'elle porte une tension.
 
-- **Mouvement détecté** (déclencheur) — lance la scène quand un détecteur
-  de démonstration voit bouger quelque chose. Choisissez éventuellement le
-  détecteur et ce qui a bougé (personne, animal) ; laissés vides, toute
-  détection correspond. Les actions suivantes peuvent lire ce qui a bougé
-  avec `{{triggerEvent.data.target}}`.
-- **Identifier un appareil** (action) — fait se signaler l'appareil choisi.
-  Elle indique si l'appareil a pu se signaler, pour que les actions
-  suivantes puissent en dépendre.
+## La nuit
 
-## Tableau de bord
+L'onduleur est alimenté par les panneaux : **au crépuscule, il s'éteint et ne répond plus**.
+C'est normal, et l'intégration affiche alors :
 
-Ajoutez le widget **État de la démo** à un tableau de bord : il affiche en
-direct la température de la station météo et la puissance de la prise du
-bureau, la connexion utilisée par la prise (en orange si dégradée) et la
-position observée. Son bouton **Identifier la lampe** fait se signaler la
-lampe de démonstration.
+- une puissance de 0 W, des tensions et courants PV à 0 ;
+- l'état « Éteint (nuit ou sans réponse) » ;
+- la production du jour inchangée jusqu'à minuit, puis 0 ;
+- le statut de connexion de l'intégration toujours vert.
+
+Le statut ne passe au rouge que si l'onduleur n'a pas répondu depuis **24 heures**, ou s'il
+n'a jamais répondu à l'adresse configurée (de nuit, une nouvelle adresse n'est vérifiée que le
+matin). L'appareil est gardé dans le stockage de l'intégration : après un redémarrage de
+Gladys la nuit, il est là tout de suite.
+
+## Suivi d'énergie
+
+La production totale est une fonctionnalité `index` de la catégorie production solaire :
+Gladys peut l'utiliser dans le tableau de bord énergie. La production du jour suit le
+compteur journalier de l'onduleur.
+
+## Widget du tableau de bord
+
+Le widget **Onduleur SAJ** affiche la puissance, la production du jour et totale, une courbe
+de la puissance sur les dernières 24 heures et une liste d'état : état de l'onduleur, pic du
+jour, chaque entrée PV (tension et courant), tension du réseau, température et heure de la
+dernière réponse.
+
+Deux réglages masquent la courbe et la liste d'état. Le widget n'envoie jamais de requête à
+l'onduleur : il affiche la dernière lecture.
+
+## Déclencheurs de scène
+
+- **Défaut de l'onduleur SAJ** : l'onduleur passe en défaut. Se déclenche au changement, au
+  plus une fois toutes les 10 minutes, jamais pour un défaut déjà présent au démarrage de
+  l'intégration. Variable : l'état de l'onduleur, en texte.
+- **Fin de la production SAJ du jour** : l'onduleur s'est éteint pour la nuit après avoir
+  produit, confirmé par 15 minutes sans réponse. Une fois par jour. Variables : la
+  production du jour (kWh) et la puissance maximale (W).
+
+Pour agir sur un seuil de puissance (surplus au-delà de 2 000 W pendant 10 minutes…),
+utilisez le déclencheur d'appareil de Gladys sur la fonctionnalité Production solaire : il a
+déjà le seuil et la durée.
+
+## Actions de scène
+
+**Lire la production SAJ** donne à la scène les derniers chiffres : puissance (W),
+production du jour (kWh), production totale (kWh), état (texte) et si l'onduleur est
+allumé. Elle n'interroge pas l'onduleur : la nuit, elle donne une puissance de 0. Elle
+n'échoue (en rouge dans les journaux de la scène) que si l'onduleur n'a jamais été lu.
+
+## Exemples de scènes
+
+- En fin de journée, envoyer « Aujourd'hui les panneaux ont produit {{energy_today}} kWh
+  (pic {{peak_power}} W) » sur votre téléphone : déclencheur _Fin de la production SAJ du
+  jour_, puis _Envoyer un message_.
+- Prévenir quand l'onduleur passe en défaut : déclencheur _Défaut de l'onduleur SAJ_, puis
+  _Envoyer un message_ avec l'état.
+- Lancer le lave-vaisselle quand la puissance solaire reste au-dessus de 1 500 W pendant
+  10 minutes : déclencheur d'appareil sur _Production solaire_.
+
+## Requêtes à l'onduleur
+
+- Module Ethernet : `GET /equipment_data.xml` (identité) au démarrage de l'intégration et
+  toutes les 6 heures, `GET /real_time_data.xml` à chaque rafraîchissement. Sans
+  identifiant.
+- Module Wi-Fi : `GET /info.php` et `GET /status/status.php`, de la même façon, avec une
+  authentification HTTP basique.
+- Tant que l'appareil n'est pas ajouté dans Gladys, l'onduleur est lu toutes les 10 minutes
+  au plus.
+- HTTP simple, sur votre réseau local uniquement : rien ne part sur internet. Le mot de passe
+  n'est jamais écrit dans les journaux.
 
 ## Dépannage
 
-L'intégration journalise tout ce qu'elle fait : consultez les logs de
-l'intégration depuis l'interface Gladys (ou `docker logs` sur l'hôte) avec
-`LOG_LEVEL=debug` pour le détail complet.
+- **« L'onduleur ne répond pas »** : la nuit, c'est attendu ; attendez le lever du soleil.
+  Sinon, vérifiez l'adresse (la page web de l'onduleur doit s'ouvrir dans un navigateur
+  depuis votre réseau) et que Gladys est sur le même réseau.
+- **« Pas la page attendue »** : le type de module de communication est faux. Essayez
+  l'autre.
+- **« Refuse l'identifiant ou le mot de passe »** : vérifiez l'identifiant de la page web du
+  module Wi-Fi.
+- **Un module SAJ récent qui ne parle qu'à l'application (Bluetooth, cloud eSolar)** : il n'a
+  pas de page locale, il n'est donc pas pris en charge.
+- Journaux : réglez `LOG_LEVEL=debug` pour voir chaque lecture.
+
+## Limites
+
+- **Développée sans le matériel** : la position des champs de la page Wi-Fi vient de `pysaj`
+  et d'un script publié par Paessler ; la tension du réseau et les valeurs PV du module Wi-Fi
+  n'ont pas été vérifiées sur un vrai onduleur.
+- Un seul onduleur par installation de l'intégration.
+- Lecture seule : rien n'est envoyé à l'onduleur.
+- La fréquence du réseau, les courants de phase et la batterie (modèles hybrides H1) ne sont
+  pas lus.
+- Un module Ethernet qui ne donne pas de numéro de série est identifié par son adresse :
+  changer d'adresse crée alors un nouvel appareil.
+- Une coupure de l'onduleur de plus de 15 minutes en journée (module redémarré) déclenche la
+  fin de production en avance.
+
+## Crédits
+
+Fondée sur [pysaj](https://github.com/fredericvl/pysaj) (MIT) et l'intégration Home
+Assistant `saj` (Apache 2.0). Sans lien avec SAJ (Guangzhou Sanjing Electric).

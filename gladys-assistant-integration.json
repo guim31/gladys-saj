@@ -1,177 +1,494 @@
 {
   "manifest_version": 1,
   "type": "device",
-  "name": "Demo Devices Template",
+  "name": "SAJ Solar Inverter",
   "description": {
-    "en": "Starter template showing sensors, a switch, a dimmable light and a smart plug.",
-    "fr": "Template de démarrage : capteurs, interrupteur, lampe variable et prise connectée."
+    "en": "SAJ solar inverters on the local network: power, daily and total production, PV inputs, state.",
+    "fr": "Onduleurs solaires SAJ en local : puissance, production du jour et totale, entrées PV, état.",
+    "de": "SAJ-Solarwechselrichter lokal: Leistung, Tages- und Gesamtproduktion, PV-Eingänge, Status.",
+    "es": "Inversores solares SAJ en red local: potencia, producción diaria y total, entradas FV, estado."
   },
   "version": "1.0.0",
-  "docker_image": "ghcr.io/gladysassistant/integration-template-js:1.0.0",
+  "docker_image": "ghcr.io/guim31/gladys-saj:1.0.0",
   "gladys_version": ">=5.1.0",
-  "cover_image": "https://raw.githubusercontent.com/GladysAssistant/integration-template-js/master/cover.png",
-  "categories": ["lighting", "security", "environment"],
-  "transports": ["local", "cloud"],
+  "cover_image": "https://raw.githubusercontent.com/guim31/gladys-saj/main/cover.png",
+  "categories": ["energy"],
+  "transports": ["local"],
   "config_schema": [
     {
       "key": "intro",
       "type": "section",
-      "label": { "en": "Getting started", "fr": "Pour commencer" },
-      "description": {
-        "en": "The demo weather station reads real data from the free Open-Meteo API: pick the coordinates to observe. No account, no API key.",
-        "fr": "La station météo de démonstration lit de vraies données via l'API gratuite Open-Meteo : choisissez les coordonnées à observer. Pas de compte, pas de clé d'API."
+      "label": {
+        "en": "Connect your SAJ inverter",
+        "fr": "Connecter votre onduleur SAJ",
+        "de": "Deinen SAJ-Wechselrichter verbinden",
+        "es": "Conectar su inversor SAJ"
       },
-      "links": [
+      "description": {
+        "en": "Enter the IP address of the inverter's communication module (shown in your router) and its type. Gladys reads it on your local network, without the SAJ cloud. The inverter is off at night: set it up in daylight, then open the Discovery tab.",
+        "fr": "Saisissez l'adresse IP du module de communication de l'onduleur (visible dans votre box) et son type. Gladys le lit sur votre réseau local, sans le cloud SAJ. L'onduleur s'éteint la nuit : configurez-le de jour, puis ouvrez l'onglet Découverte.",
+        "de": "Gib die IP-Adresse des Kommunikationsmoduls des Wechselrichters (in deinem Router zu sehen) und seinen Typ ein. Gladys liest es in deinem lokalen Netzwerk, ohne die SAJ-Cloud. Nachts ist der Wechselrichter aus: Richte ihn tagsüber ein und öffne dann den Tab Erkennung.",
+        "es": "Introduzca la dirección IP del módulo de comunicación del inversor (visible en su router) y su tipo. Gladys lo lee en su red local, sin la nube de SAJ. El inversor se apaga por la noche: configúrelo de día y abra después la pestaña Descubrimiento."
+      }
+    },
+    {
+      "key": "host",
+      "type": "string",
+      "label": {
+        "en": "Inverter IP address",
+        "fr": "Adresse IP de l'onduleur",
+        "de": "IP-Adresse des Wechselrichters",
+        "es": "Dirección IP del inversor"
+      },
+      "description": {
+        "en": "Address of the Ethernet or Wi-Fi module, e.g. 192.168.1.50.",
+        "fr": "Adresse du module Ethernet ou Wi-Fi, par exemple 192.168.1.50.",
+        "de": "Adresse des Ethernet- oder WLAN-Moduls, z. B. 192.168.1.50.",
+        "es": "Dirección del módulo Ethernet o Wi-Fi, por ejemplo 192.168.1.50."
+      },
+      "placeholder": {
+        "en": "e.g. 192.168.1.50",
+        "fr": "ex. 192.168.1.50",
+        "de": "z. B. 192.168.1.50",
+        "es": "p. ej. 192.168.1.50"
+      },
+      "required": true
+    },
+    {
+      "key": "connection",
+      "type": "select",
+      "label": {
+        "en": "Communication module",
+        "fr": "Module de communication",
+        "de": "Kommunikationsmodul",
+        "es": "Módulo de comunicación"
+      },
+      "description": {
+        "en": "Ethernet: page real_time_data.xml, no login. Wi-Fi: page status/status.php, with the module's login.",
+        "fr": "Ethernet : page real_time_data.xml, sans identifiant. Wi-Fi : page status/status.php, avec l'identifiant du module.",
+        "de": "Ethernet: Seite real_time_data.xml, ohne Anmeldung. WLAN: Seite status/status.php, mit der Anmeldung des Moduls.",
+        "es": "Ethernet: página real_time_data.xml, sin usuario. Wi-Fi: página status/status.php, con el usuario del módulo."
+      },
+      "required": true,
+      "default": "ethernet",
+      "options": [
         {
-          "url": "https://open-meteo.com/en/docs",
-          "label": { "en": "Open-Meteo documentation", "fr": "Documentation Open-Meteo" }
+          "value": "ethernet",
+          "label": {
+            "en": "Ethernet",
+            "fr": "Ethernet",
+            "de": "Ethernet",
+            "es": "Ethernet"
+          }
+        },
+        {
+          "value": "wifi",
+          "label": {
+            "en": "Wi-Fi",
+            "fr": "Wi-Fi",
+            "de": "WLAN",
+            "es": "Wi-Fi"
+          }
         }
       ]
     },
     {
-      "key": "latitude",
-      "type": "number",
-      "label": { "en": "Latitude", "fr": "Latitude" },
-      "description": {
-        "en": "Latitude used for the demo weather sensor.",
-        "fr": "Latitude utilisée par le capteur météo de démonstration."
+      "key": "username",
+      "type": "string",
+      "label": {
+        "en": "User name (Wi-Fi)",
+        "fr": "Identifiant (Wi-Fi)",
+        "de": "Benutzername (WLAN)",
+        "es": "Usuario (Wi-Fi)"
       },
-      "placeholder": { "en": "e.g. 48.8566", "fr": "ex. 48.8566" },
-      "required": true,
-      "default": 48.8566,
-      "min": -90,
-      "max": 90
-    },
-    {
-      "key": "longitude",
-      "type": "number",
-      "label": { "en": "Longitude", "fr": "Longitude" },
       "description": {
-        "en": "Longitude used for the demo weather sensor.",
-        "fr": "Longitude utilisée par le capteur météo de démonstration."
+        "en": "Login of the Wi-Fi module's web page. Empty: admin.",
+        "fr": "Identifiant de la page web du module Wi-Fi. Vide : admin.",
+        "de": "Anmeldename der Webseite des WLAN-Moduls. Leer: admin.",
+        "es": "Usuario de la página web del módulo Wi-Fi. Vacío: admin."
       },
-      "placeholder": { "en": "e.g. 2.3522", "fr": "ex. 2.3522" },
-      "required": true,
-      "default": 2.3522,
-      "min": -180,
-      "max": 180
-    },
-    {
-      "key": "unit",
-      "type": "select",
-      "label": { "en": "Temperature unit", "fr": "Unité de température" },
       "required": false,
-      "default": "celsius",
+      "default": "admin"
+    },
+    {
+      "key": "password",
+      "type": "secret",
+      "label": {
+        "en": "Password (Wi-Fi)",
+        "fr": "Mot de passe (Wi-Fi)",
+        "de": "Passwort (WLAN)",
+        "es": "Contraseña (Wi-Fi)"
+      },
+      "description": {
+        "en": "Password of the Wi-Fi module's web page. Empty: admin.",
+        "fr": "Mot de passe de la page web du module Wi-Fi. Vide : admin.",
+        "de": "Passwort der Webseite des WLAN-Moduls. Leer: admin.",
+        "es": "Contraseña de la página web del módulo Wi-Fi. Vacío: admin."
+      },
+      "required": false
+    },
+    {
+      "key": "poll_interval",
+      "type": "select",
+      "label": {
+        "en": "Refresh interval",
+        "fr": "Intervalle de rafraîchissement",
+        "de": "Aktualisierungsintervall",
+        "es": "Intervalo de actualización"
+      },
+      "description": {
+        "en": "How often the inverter is read, on your local network.",
+        "fr": "Fréquence de lecture de l'onduleur, sur votre réseau local.",
+        "de": "Wie oft der Wechselrichter in deinem lokalen Netzwerk gelesen wird.",
+        "es": "Frecuencia de lectura del inversor, en su red local."
+      },
+      "required": false,
+      "default": "30",
       "options": [
-        { "value": "celsius", "label": { "en": "Celsius", "fr": "Celsius" } },
-        { "value": "fahrenheit", "label": { "en": "Fahrenheit", "fr": "Fahrenheit" } }
+        {
+          "value": "15",
+          "label": {
+            "en": "15 seconds",
+            "fr": "15 secondes",
+            "de": "15 Sekunden",
+            "es": "15 segundos"
+          }
+        },
+        {
+          "value": "30",
+          "label": {
+            "en": "30 seconds",
+            "fr": "30 secondes",
+            "de": "30 Sekunden",
+            "es": "30 segundos"
+          }
+        },
+        {
+          "value": "60",
+          "label": {
+            "en": "1 minute",
+            "fr": "1 minute",
+            "de": "1 Minute",
+            "es": "1 minuto"
+          }
+        },
+        {
+          "value": "120",
+          "label": {
+            "en": "2 minutes",
+            "fr": "2 minutes",
+            "de": "2 Minuten",
+            "es": "2 minutos"
+          }
+        },
+        {
+          "value": "300",
+          "label": {
+            "en": "5 minutes",
+            "fr": "5 minutes",
+            "de": "5 Minuten",
+            "es": "5 minutos"
+          }
+        }
       ]
     },
     {
-      "key": "poll_frequency",
-      "type": "number",
-      "label": { "en": "Refresh interval (s)", "fr": "Intervalle de rafraîchissement (s)" },
+      "key": "language",
+      "type": "select",
+      "label": {
+        "en": "Language of the names",
+        "fr": "Langue des noms",
+        "de": "Sprache der Namen",
+        "es": "Idioma de los nombres"
+      },
       "description": {
-        "en": "How often sensors are polled, in seconds (one minute minimum).",
-        "fr": "Fréquence d'interrogation des capteurs, en secondes (une minute minimum)."
+        "en": "Language of the feature names and of the texts sent by the integration.",
+        "fr": "Langue des noms de fonctionnalités et des textes envoyés par l'intégration.",
+        "de": "Sprache der Funktionsnamen und der Texte der Integration.",
+        "es": "Idioma de los nombres de las funciones y de los textos enviados por la integración."
       },
       "required": false,
-      "default": 300,
-      "min": 60,
-      "max": 3600
+      "default": "fr",
+      "options": [
+        {
+          "value": "fr",
+          "label": {
+            "en": "French",
+            "fr": "Français",
+            "de": "Französisch",
+            "es": "Francés"
+          }
+        },
+        {
+          "value": "en",
+          "label": {
+            "en": "English",
+            "fr": "Anglais",
+            "de": "Englisch",
+            "es": "Inglés"
+          }
+        },
+        {
+          "value": "de",
+          "label": {
+            "en": "German",
+            "fr": "Allemand",
+            "de": "Deutsch",
+            "es": "Alemán"
+          }
+        },
+        {
+          "value": "es",
+          "label": {
+            "en": "Spanish",
+            "fr": "Espagnol",
+            "de": "Spanisch",
+            "es": "Español"
+          }
+        }
+      ]
     }
   ],
   "actions": [
     {
-      "key": "test_weather",
-      "label": { "en": "Test the weather provider", "fr": "Tester le fournisseur météo" },
+      "key": "test_connection",
+      "label": {
+        "en": "Test the connection",
+        "fr": "Tester la connexion",
+        "de": "Verbindung testen",
+        "es": "Probar conexión"
+      },
+      "description": {
+        "en": "Reads the inverter now and says what it found: model, serial number, power, state.",
+        "fr": "Lit l'onduleur maintenant et indique ce qu'il a trouvé : modèle, numéro de série, puissance, état.",
+        "de": "Liest den Wechselrichter jetzt und zeigt, was gefunden wurde: Modell, Seriennummer, Leistung, Status.",
+        "es": "Lee el inversor ahora e indica lo que ha encontrado: modelo, número de serie, potencia, estado."
+      },
       "timeout_seconds": 30
-    },
-    {
-      "key": "identify",
-      "label": { "en": "Identify a device", "fr": "Identifier un appareil" },
-      "fields": [
-        {
-          "key": "device",
-          "type": "select",
-          "source": "devices",
-          "label": { "en": "Device", "fr": "Appareil" },
-          "required": true
-        }
-      ]
     }
   ],
   "scene_triggers": [
     {
-      "key": "motion_detected",
-      "label": { "en": "Motion detected", "fr": "Mouvement détecté" },
+      "key": "inverter_fault",
+      "label": {
+        "en": "SAJ inverter fault",
+        "fr": "Défaut de l'onduleur SAJ",
+        "de": "Störung des SAJ-Wechselrichters",
+        "es": "Avería del inversor SAJ"
+      },
       "description": {
-        "en": "A demo motion sensor saw a person or an animal move.",
-        "fr": "Un détecteur de démonstration a vu bouger une personne ou un animal."
+        "en": "The inverter enters its fault state. Fires on the change, at most once every 10 minutes.",
+        "fr": "L'onduleur passe en défaut. Se déclenche au changement, au plus une fois toutes les 10 minutes.",
+        "de": "Der Wechselrichter geht in Störung. Löst beim Wechsel aus, höchstens alle 10 Minuten einmal.",
+        "es": "El inversor entra en avería. Se activa con el cambio, como máximo una vez cada 10 minutos."
       },
       "fields": [
         {
           "key": "device",
           "type": "select",
           "source": "devices",
-          "label": { "en": "Sensor", "fr": "Détecteur" }
-        },
-        {
-          "key": "target",
-          "type": "multi_select",
-          "label": { "en": "What moved", "fr": "Ce qui a bougé" },
-          "options": [
-            { "value": "person", "label": { "en": "Person", "fr": "Personne" } },
-            { "value": "animal", "label": { "en": "Animal", "fr": "Animal" } }
-          ]
+          "label": {
+            "en": "Inverter",
+            "fr": "Onduleur",
+            "de": "Wechselrichter",
+            "es": "Inversor"
+          },
+          "description": {
+            "en": "Leave empty for any inverter.",
+            "fr": "Laisser vide pour n'importe quel onduleur.",
+            "de": "Leer lassen für einen beliebigen Wechselrichter.",
+            "es": "Déjelo vacío para cualquier inversor."
+          }
         }
       ],
       "variables": [
         {
-          "key": "target",
+          "key": "state",
           "type": "string",
-          "label": { "en": "What moved", "fr": "Ce qui a bougé" }
+          "label": {
+            "en": "Inverter state",
+            "fr": "État de l'onduleur",
+            "de": "Wechselrichterstatus",
+            "es": "Estado del inversor"
+          }
+        }
+      ]
+    },
+    {
+      "key": "production_ended",
+      "label": {
+        "en": "SAJ production of the day ended",
+        "fr": "Fin de la production SAJ du jour",
+        "de": "SAJ-Tagesproduktion beendet",
+        "es": "Fin de la producción SAJ del día"
+      },
+      "description": {
+        "en": "The inverter went off for the night after producing (15 minutes without answer). Once a day, with the day's figures.",
+        "fr": "L'onduleur s'est éteint pour la nuit après avoir produit (15 minutes sans réponse). Une fois par jour, avec les chiffres du jour.",
+        "de": "Der Wechselrichter hat sich nach der Produktion für die Nacht abgeschaltet (15 Minuten ohne Antwort). Einmal täglich, mit den Tageswerten.",
+        "es": "El inversor se ha apagado por la noche tras producir (15 minutos sin respuesta). Una vez al día, con las cifras del día."
+      },
+      "fields": [
+        {
+          "key": "device",
+          "type": "select",
+          "source": "devices",
+          "label": {
+            "en": "Inverter",
+            "fr": "Onduleur",
+            "de": "Wechselrichter",
+            "es": "Inversor"
+          },
+          "description": {
+            "en": "Leave empty for any inverter.",
+            "fr": "Laisser vide pour n'importe quel onduleur.",
+            "de": "Leer lassen für einen beliebigen Wechselrichter.",
+            "es": "Déjelo vacío para cualquier inversor."
+          }
+        }
+      ],
+      "variables": [
+        {
+          "key": "energy_today",
+          "type": "number",
+          "label": {
+            "en": "Production today (kWh)",
+            "fr": "Production du jour (kWh)",
+            "de": "Produktion heute (kWh)",
+            "es": "Producción de hoy (kWh)"
+          }
+        },
+        {
+          "key": "peak_power",
+          "type": "number",
+          "label": {
+            "en": "Peak power (W)",
+            "fr": "Puissance maximale (W)",
+            "de": "Spitzenleistung (W)",
+            "es": "Potencia máxima (W)"
+          }
         }
       ]
     }
   ],
   "scene_actions": [
     {
-      "key": "identify_device",
-      "label": { "en": "Identify a device", "fr": "Identifier un appareil" },
+      "key": "read_production",
+      "label": {
+        "en": "Read the SAJ production",
+        "fr": "Lire la production SAJ",
+        "de": "SAJ-Produktion lesen",
+        "es": "Leer la producción SAJ"
+      },
       "description": {
-        "en": "Make a device signal itself (the demo light blinks).",
-        "fr": "Fait se signaler un appareil (la lampe de démonstration clignote)."
+        "en": "Gives the latest figures of the inverter to the scene: power, today's and total production, state.",
+        "fr": "Donne à la scène les derniers chiffres de l'onduleur : puissance, production du jour et totale, état.",
+        "de": "Gibt der Szene die letzten Werte des Wechselrichters: Leistung, Tages- und Gesamtproduktion, Status.",
+        "es": "Da a la escena las últimas cifras del inversor: potencia, producción de hoy y total, estado."
       },
       "timeout_seconds": 15,
-      "fields": [
-        {
-          "key": "device",
-          "type": "select",
-          "source": "devices",
-          "label": { "en": "Device", "fr": "Appareil" },
-          "required": true
-        }
-      ],
       "outputs": [
         {
-          "key": "signalled",
+          "key": "power",
+          "type": "number",
+          "label": {
+            "en": "Power (W)",
+            "fr": "Puissance (W)",
+            "de": "Leistung (W)",
+            "es": "Potencia (W)"
+          }
+        },
+        {
+          "key": "energy_today",
+          "type": "number",
+          "label": {
+            "en": "Production today (kWh)",
+            "fr": "Production du jour (kWh)",
+            "de": "Produktion heute (kWh)",
+            "es": "Producción de hoy (kWh)"
+          }
+        },
+        {
+          "key": "energy_total",
+          "type": "number",
+          "label": {
+            "en": "Total production (kWh)",
+            "fr": "Production totale (kWh)",
+            "de": "Gesamtproduktion (kWh)",
+            "es": "Producción total (kWh)"
+          }
+        },
+        {
+          "key": "state",
+          "type": "string",
+          "label": {
+            "en": "Inverter state",
+            "fr": "État de l'onduleur",
+            "de": "Wechselrichterstatus",
+            "es": "Estado del inversor"
+          }
+        },
+        {
+          "key": "online",
           "type": "boolean",
-          "label": { "en": "Device signalled", "fr": "Appareil signalé" }
+          "label": {
+            "en": "Inverter on",
+            "fr": "Onduleur allumé",
+            "de": "Wechselrichter an",
+            "es": "Inversor encendido"
+          }
         }
       ]
     }
   ],
   "widgets": [
     {
-      "key": "demo_status",
-      "label": { "en": "Demo status", "fr": "État de la démo" },
-      "description": {
-        "en": "Live temperature and plug power, plug connection and observed location.",
-        "fr": "Température et puissance en direct, connexion de la prise, position observée."
+      "key": "solar_production",
+      "label": {
+        "en": "SAJ inverter",
+        "fr": "Onduleur SAJ",
+        "de": "SAJ-Wechselrichter",
+        "es": "Inversor SAJ"
       },
-      "icon": "activity",
-      "action_timeout_seconds": 15
+      "description": {
+        "en": "Solar power, today's and total production, 24-hour chart and inverter state.",
+        "fr": "Puissance solaire, production du jour et totale, courbe sur 24 h et état de l'onduleur.",
+        "de": "Solarleistung, Tages- und Gesamtproduktion, 24-Stunden-Kurve und Wechselrichterstatus.",
+        "es": "Potencia solar, producción de hoy y total, gráfico de 24 h y estado del inversor."
+      },
+      "icon": "sun",
+      "settings": [
+        {
+          "key": "hide_chart",
+          "type": "boolean",
+          "label": {
+            "en": "Hide the chart",
+            "fr": "Masquer la courbe",
+            "de": "Kurve ausblenden",
+            "es": "Ocultar el gráfico"
+          },
+          "required": false,
+          "default": false
+        },
+        {
+          "key": "hide_details",
+          "type": "boolean",
+          "label": {
+            "en": "Hide the details",
+            "fr": "Masquer les détails",
+            "de": "Details ausblenden",
+            "es": "Ocultar los detalles"
+          },
+          "description": {
+            "en": "State, peak, PV inputs, grid voltage, temperature.",
+            "fr": "État, pic, entrées PV, tension réseau, température.",
+            "de": "Status, Spitze, PV-Eingänge, Netzspannung, Temperatur.",
+            "es": "Estado, pico, entradas FV, tensión de red, temperatura."
+          },
+          "required": false,
+          "default": false
+        }
+      ]
     }
   ]
 }

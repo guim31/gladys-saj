@@ -16,8 +16,8 @@ its only runtime dependency. It started from the official JavaScript template.
 ```bash
 npm install
 npm test                                  # node --test, the built-in runner
-node --test test/devices.test.js          # one file
-node --test --test-name-pattern "plug"    # tests whose name matches
+node --test test/app.test.js              # one file
+node --test --test-name-pattern "night"   # tests whose name matches
 npm run lint                              # ESLint
 npm run format:check                      # Prettier, as the CI runs it
 npm run format                            # Prettier, fix in place
@@ -32,15 +32,20 @@ pushing.
 
 ```
 index.js                          SDK wiring only: handlers registered before connect()
-src/devices/index.js              registry of the device blueprints + dispatch helpers
-src/devices/<type>.js             one device type per file (buildDevice, onPoll, onSetValue...)
-src/scenes.js                     scene action handlers (manifest `scene_actions`)
-src/widgets.js                    dashboard widget handlers (manifest `widgets`)
+src/app.js                        handlers, refresh timer, night logic, connection status
+src/saj/client.js                 HTTP GET to the module (basic auth on Wi-Fi), error kinds
+src/saj/parse.js                  real_time_data.xml / equipment_data.xml, status.php / info.php
+src/saj/service.js                inventory (kept in /data) and last reading
+src/devices/inverter.js           the Gladys device and its states (day and night)
+src/triggers.js                   scene triggers inverter_fault, production_ended
+src/scenes.js                     scene action read_production
+src/widgets.js                    dashboard widget solar_production
 src/config.js                     DEFAULT_CONFIG (mirrors the manifest defaults) + normalization
-src/weather.js                    example driver (Open-Meteo)
+src/i18n.js                       every user-facing text, en/fr/de/es
 gladys-assistant-integration.json manifest: name, config_schema, actions, image...
-docs/en.md, docs/fr.md            user documentation, re-hosted by Gladys (mandatory)
-test/                             node --test, against the SDK's fake Gladys (integration-sdk/testing)
+docs/{en,fr,de,es}.md             user documentation, re-hosted by Gladys (mandatory)
+test/                             node --test, SDK's fake Gladys + fake SAJ module (test/helpers)
+test/fixtures/saj/                module pages (see its README for their origin)
 .github/scripts/release.mjs       release helpers (manifest bump, changelog), tested in test/
 ```
 
@@ -58,7 +63,7 @@ test/                             node --test, against the SDK's fake Gladys (in
   one, `0`/`0` for a feature without a range (text, image...). A missing one
   can pass the publication on a core that does not check it, then fail when
   the user clicks "Add" (HTTP 422 `t_device_feature.min cannot be null`). The
-  SDK's fake Gladys refuses it on publication, and `test/devices.test.js`
+  SDK's fake Gladys refuses it on publication, and `test/gladys-rules.test.js`
   checks them.
 - **The container rootfs is read-only.** Write only under `/data`, the one
   writable volume. Never log tokens, passwords or API keys.
@@ -78,8 +83,8 @@ test/                             node --test, against the SDK's fake Gladys (in
   `type: "provider"`: 5.1.0). `test/manifest.test.js` ties the manifest to the
   code (defaults, action, scene and widget handlers): change both sides
   together.
-- **User-facing text** is bilingual (English and French): action messages,
-  manifest texts, and `docs/en.md` / `docs/fr.md`, kept in sync.
+- **User-facing text** is in four languages (en, fr, de, es): action messages,
+  manifest texts, and `docs/*.md`, kept in sync (`test/i18n.test.js`).
 - **Style.** Prettier formats, ESLint catches mistakes. Comments explain why,
   in English. Tests never touch the network.
 
@@ -259,3 +264,34 @@ long, et sur un « Sie »/« Ihr… » de politesse en allemand. Le store exige 
 - Docs `en`, `fr`, `de`, `es` avec les mêmes sections.
 - Chauffe, ouverture, sécurité : ne rien rendre pilotable « comme un thermostat » ou par un assistant
   vocal quand une erreur serait dangereuse (leçon d'OctoPrint).
+
+## Intégration SAJ (décembre 2026)
+
+- **API** (celle de `pysaj`, MIT, bibliothèque de l'intégration Home Assistant `saj`) :
+  - module Ethernet : `GET /equipment_data.xml` (`SN`, `Model`, `Product_Code`, `eth_ver`) et
+    `GET /real_time_data.xml`, sans authentification, valeurs déjà dans leur unité, `-` pour une
+    entrée absente, `state` en mot (`Normal`, `Wait`…) ;
+  - module Wi-Fi : `GET /info.php` (CSV : n° de série, code produit, …, firmware en 10ᵉ) et
+    `GET /status/status.php` (une ligne CSV d'entiers à diviser), authentification HTTP basique,
+    `admin`/`admin` d'usine.
+- **Disposition de `status.php`** : deux longueurs (pysaj compare à 24). Courte (23 valeurs) :
+  puissance 11, température 20 (/10), CO2 21, état 22 (0 à 4). Longue (35, triphasé) : les mêmes
+  décalées de 12 (12 courants de chaînes insérés après l'index 10). Index 1 à 4 communs : énergie
+  totale /100, heures totales /10, énergie du jour /100, heures du jour /10 ; PV1 5 (/10 V) et 6
+  (/100 A), PV2 7 et 8 (script PRTG de Paessler). La tension réseau (13 courte, 25 longue, /10) est
+  **déduite** du décalage : non vérifiée sur matériel.
+- **Ethernet** : courant par entrée `i-pvN` (Sununo) ou par chaîne `i-pvN1`..`i-pvN4` (Suntrio),
+  sommé ; réseau `v-grid` ou `Vac_l1`. Aucun `SN` dans certains `equipment_data.xml` publiés :
+  l'identifiant retombe alors sur l'adresse (`host-…`), documenté.
+- **La nuit** : l'onduleur est alimenté par les panneaux et ne répond plus (connexion refusée ou
+  délai). Ce n'est pas une panne : 0 W, état « Éteint », production du jour remise à 0 après
+  minuit, statut vert tant que la dernière réponse date de moins de 24 h. L'inventaire et l'heure
+  de la dernière réponse vivent dans `/data/inventory.json`, pour republier l'appareil après un
+  redémarrage nocturne. Une installation faite de nuit ne trouve rien : message explicite.
+- **Inventaire monotone** : une mesure entre dans l'inventaire à sa première apparition et n'en
+  sort plus (une entrée PV à 0 V à l'aube ne doit pas faire proposer « Mettre à jour » chaque
+  matin). Sur Wi-Fi, une entrée à 0 V n'entre pas (entrée absente du modèle).
+- **Déclencheur `production_ended`** : 15 minutes sans réponse après avoir produit, une fois par
+  jour local (fuseau `TZ`). Une coupure de plus de 15 minutes en journée le déclenche en avance :
+  limite assumée et documentée.
+- Lecture seule, un seul onduleur par installation. Développée sans le matériel.

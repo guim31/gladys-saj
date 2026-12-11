@@ -1,0 +1,18 @@
+<equipment_data>
+<Model>Sununo Plus 5K-M</Model>
+<SN>H1S2502J2001E00001</SN>
+<Max_DC_POWER>5300</Max_DC_POWER>
+<Max_DC_Volt>600</Max_DC_Volt>
+<DC_Current_Content>11A/11A</DC_Current_Content>
+<DC_Conn_Sets>2</DC_Conn_Sets>
+<Num_MPPT>2</Num_MPPT>
+<Rated_AC_Power>5000</Rated_AC_Power>
+<Rated_AC_Current>21.7</Rated_AC_Current>
+<Power_Factor>0.95 leading~0.95 lagging</Power_Factor>
+<Consum_Night>&lt;0.2</Consum_Night>
+<Max_Eff>97.6%</Max_Eff>
+<Euro_Eff>97.2%</Euro_Eff>
+<Grid_comp>C10_11</Grid_comp>
+<Product_Code>SU05KMTL2BE6WD0000</Product_Code>
+<eth_ver>V1.002</eth_ver>
+</equipment_data>
