@@ -30,6 +30,16 @@ Gladys before reporting a problem.
 
 In scope: the code of this repository and the Docker image it publishes.
 
+What the integration handles:
+
+- `/data/inventory.json`: the serial number, model and measurements of the
+  inverter, and when it last answered. No secret.
+- The login of the Wi-Fi module's web page, kept in the Gladys configuration
+  only, sent to the inverter in an HTTP basic authorization header (plain
+  HTTP, the only protocol the module speaks: keep the inverter on a trusted
+  local network). It is never written to the logs nor to `/data`.
+- Network: plain HTTP GET requests to the address configured, nothing else.
+
 Out of scope: Gladys Assistant itself (see its
 [security policy](https://github.com/GladysAssistant/Gladys/security/policy)),
-and the third-party services and devices the integration talks to.
+and the SAJ inverters and their communication modules.
